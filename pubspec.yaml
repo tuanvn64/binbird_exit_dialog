@@ -1,6 +1,6 @@
 name: binbird_exit_dialog
 description: Hộp thoại xác nhận thoát app kèm danh sách game/app khác của BinBird.
-version: 1.0.0
+version: 1.0.1
 publish_to: none
 
 environment:
