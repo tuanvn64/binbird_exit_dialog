@@ -92,6 +92,8 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final height = MediaQuery.sizeOf(context).height;
+    // Điện thoại nằm ngang: thu gọn phần đầu để còn chỗ cho danh sách.
+    final compact = height < 480;
     final s = widget.config.strings;
     final lang =
         widget.config.languageCode ??
@@ -104,12 +106,16 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         width: 460,
-        height: (height * 0.75).clamp(280, 620).toDouble(),
+        height: compact
+            ? height - 48
+            : (height * 0.75).clamp(280, 620).toDouble(),
         child: Column(
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+              padding: compact
+                  ? const EdgeInsets.symmetric(horizontal: 22, vertical: 8)
+                  : const EdgeInsets.fromLTRB(22, 22, 22, 20),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -120,8 +126,8 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
               child: Row(
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: compact ? 40 : 48,
+                    height: compact ? 40 : 48,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(16),
@@ -157,28 +163,31 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 17, 20, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      s.brandLabel,
-                      style: text.labelLarge?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
+            if (compact)
+              const SizedBox(height: 10)
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 17, 20, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.brandLabel,
+                        style: text.labelLarge?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                        ),
                       ),
                     ),
-                  ),
-                  Icon(
-                    Icons.swipe_rounded,
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ],
+                    Icon(
+                      Icons.swipe_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
-            ),
             Expanded(
               child: FutureBuilder<List<RecommendedApp>>(
                 future: _apps,
@@ -216,7 +225,9 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(16, 8, 16, 10)
+                  : const EdgeInsets.fromLTRB(16, 10, 16, 16),
               child: Row(
                 children: [
                   Expanded(
@@ -274,7 +285,7 @@ class _CatalogError extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
