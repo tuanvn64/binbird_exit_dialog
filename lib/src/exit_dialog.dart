@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'catalog_loader.dart';
+import 'rating_prompt.dart';
 import 'recommended_app.dart';
 
 /// Chuỗi hiển thị; mặc định tiếng Anh, app truyền bản dịch của mình vào.
@@ -30,6 +31,7 @@ class ExitDialogConfig {
     this.strings = const ExitDialogStrings(),
     this.gradient = const [Color(0xFF6754E8), Color(0xFFB05DDE)],
     this.headerIcon = Icons.auto_awesome_rounded,
+    this.rating,
   });
 
   /// Mặc định: catalog binbird.net theo nền tảng.
@@ -43,24 +45,37 @@ class ExitDialogConfig {
   final ExitDialogStrings strings;
   final List<Color> gradient;
   final IconData headerIcon;
+
+  /// Thẻ mời đánh giá chính app đang chạy; null thì không hiện.
+  final RatingPrompt? rating;
 }
 
 /// Trả về true nếu người dùng chọn Thoát.
 Future<bool> showExitDialog(
   BuildContext context, {
   ExitDialogConfig config = const ExitDialogConfig(),
-}) {
-  return showDialog<bool>(
+}) async {
+  // Đọc trước khi mở để thẻ không hiện trễ làm xô lệch danh sách.
+  final rating = config.rating;
+  final showRating = rating != null && await shouldShowRating(rating);
+  if (!context.mounted) return false;
+  final exit = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _ExitConfirmationDialog(config: config),
-  ).then((value) => value == true);
+    builder: (_) =>
+        _ExitConfirmationDialog(config: config, showRating: showRating),
+  );
+  return exit == true;
 }
 
 class _ExitConfirmationDialog extends StatefulWidget {
-  const _ExitConfirmationDialog({required this.config});
+  const _ExitConfirmationDialog({
+    required this.config,
+    required this.showRating,
+  });
 
   final ExitDialogConfig config;
+  final bool showRating;
 
   @override
   State<_ExitConfirmationDialog> createState() =>
@@ -69,6 +84,7 @@ class _ExitConfirmationDialog extends StatefulWidget {
 
 class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
   late Future<List<RecommendedApp>> _apps;
+  late bool _showRating = widget.showRating;
 
   @override
   void initState() {
@@ -85,6 +101,23 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
 
   void _retry() {
     setState(() => _apps = _load(refresh: true));
+  }
+
+  Future<bool> _open(Uri url) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      // Báo lỗi chung bên dưới.
+    }
+    if (!opened && mounted) _showLinkError(context, widget.config.strings);
+    return opened;
+  }
+
+  Future<void> _rate(RatingPrompt rating) async {
+    if (!await _open(rating.storeUrl)) return;
+    await markRatingOpened();
+    if (mounted) setState(() => _showRating = false);
   }
 
   @override
@@ -163,6 +196,15 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
                 ],
               ),
             ),
+            if (widget.config.rating case final rating? when _showRating)
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, compact ? 8 : 14, 16, 0),
+                child: RatingCard(
+                  prompt: rating,
+                  compact: compact,
+                  onTap: () => _rate(rating),
+                ),
+              ),
             if (compact)
               const SizedBox(height: 10)
             else
@@ -206,19 +248,7 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog> {
                     itemBuilder: (context, index) => _AppCard(
                       app: apps[index],
                       lang: lang,
-                      onTap: () async {
-                        try {
-                          final opened = await launchUrl(
-                            apps[index].storeUrl,
-                            mode: LaunchMode.externalApplication,
-                          );
-                          if (!opened && context.mounted) {
-                            _showLinkError(context, s);
-                          }
-                        } on PlatformException {
-                          if (context.mounted) _showLinkError(context, s);
-                        }
-                      },
+                      onTap: () => _open(apps[index].storeUrl),
                     ),
                   );
                 },

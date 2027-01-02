@@ -18,6 +18,13 @@ ExitDialogScope(
   enabled: Platform.isAndroid,
   config: ExitDialogConfig(
     excludeStoreUrlContaining: 'com.my.app',
+    // Tuỳ chọn: thẻ mời đánh giá chính app này, hiện từ lần mở hộp thoại thứ 3
+    // và ẩn hẳn sau khi người dùng đã bấm.
+    rating: RatingPrompt(
+      storeUrl: Uri.parse('https://play.google.com/store/apps/details?id=com.my.app'),
+      title: tr('...'),
+      body: tr('...'),
+    ),
     strings: ExitDialogStrings(title: tr('...'), /* ... */),
   ),
   child: HomeScreen(),
